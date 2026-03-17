@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro Demografico</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --male-bg: #dbeafe;
+    --male-border: #93c5fd;
+    --male-header: #1d4ed8;
+    --male-tag: #3b82f6;
+    --female-bg: #fce7f3;
+    --female-border: #f9a8d4;
+    --female-header: #be185d;
+    --female-tag: #ec4899;
+    --neutral: #f8fafc;
+    --border: #e2e8f0;
+    --text: #1e293b;
+    --muted: #94a3b8;
+    --accent: #6366f1;
+    --total-bg: #fef9c3;
+    --total-border: #fbbf24;
+    --white: #ffffff;
+    --shadow: 0 4px 24px rgba(0,0,0,0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: linear-gradient(135deg, #e0e7ff 0%, #fce7f3 50%, #dbeafe 100%);
+    min-height: 100vh;
+    color: var(--text);
+  }
+
+  .app-wrapper {
+    max-width: 100vw;
+    padding: 28px 20px 60px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.6rem, 3.5vw, 2.5rem);
+    background: linear-gradient(135deg, #1d4ed8, #be185d);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+
+  header p {
+    font-size: 0.88rem;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .legend-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 2px solid;
+  }
+
+  .legend-dot.male { background: var(--male-bg); border-color: var(--male-border); }
+  .legend-dot.female { background: var(--female-bg); border-color: var(--female-border); }
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 9px 20px;
+    border-radius: 10px;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.83rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    letter-spacing: 0.2px;
+  }
+
+  .btn-add-m {
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    color: white;
+    box-shadow: 0 3px 12px rgba(59,130,246,0.35);
+  }
+
+  .btn-add-f {
+    background: linear-gradient(135deg, #ec4899, #be185d);
+    color: white;
+    box-shadow: 0 3px 12px rgba(236,72,153,0.35);
+  }
+
+  .btn-clear {
+    background: white;
+    color: #64748b;
+    border: 1.5px solid var(--border);
+  }
+
+  .btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
+  .btn:active { transform: translateY(0); }
+
+  .sheet-container {
+    background: white;
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .sheet-bar {
+    background: #f1f5f9;
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sheet-dot { width: 12px; height: 12px; border-radius: 50%; }
+  .dot-r { background: #ff5f57; }
+  .dot-y { background: #febc2e; }
+  .dot-g { background: #28c840; }
+
+  .sheet-title {
+    margin-left: 10px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #64748b;
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: 68vh;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+    min-width: 1000px;
+  }
+
+  thead {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  thead tr:first-child th {
+    background: #1e293b;
+    color: white;
+    padding: 11px 10px;
+    font-weight: 600;
+    font-size: 0.74rem;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    border-right: 1px solid rgba(255,255,255,0.1);
+    white-space: nowrap;
+  }
+
+  thead tr:first-child th:first-child { border-radius: 0; width: 36px; color: #94a3b8; }
+  thead tr:first-child th.col-name { background: #1e293b; min-width: 110px; }
+  thead tr:first-child th.col-last { background: #1e293b; min-width: 110px; }
+  thead tr:first-child th.col-sex { background: #1e293b; min-width: 68px; }
+
+  thead tr:first-child th.male-col {
+    background: var(--male-header);
+    font-size: 0.68rem;
+    min-width: 72px;
+  }
+
+  thead tr:first-child th.female-col {
+    background: var(--female-header);
+    font-size: 0.68rem;
+    min-width: 72px;
+  }
+
+  tbody tr { border-bottom: 1px solid var(--border); transition: filter 0.15s; }
+  tbody tr:hover { filter: brightness(0.97); }
+  tbody tr:last-child { border-bottom: none; }
+
+  td {
+    padding: 6px 8px;
+    border-right: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  td:first-child {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-weight: 500;
+    background: #f8fafc;
+    width: 36px;
+  }
+
+  .row-male { background: var(--male-bg); }
+  .row-female { background: var(--female-bg); }
+  .row-neutral { background: var(--white); }
+
+  .row-male td { border-right-color: var(--male-border); }
+  .row-female td { border-right-color: var(--female-border); }
+
+  input[type="text"], input[type="number"] {
+    width: 100%;
+    border: none;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.78rem;
+    color: var(--text);
+    outline: none;
+    padding: 2px 3px;
+    border-radius: 4px;
+    transition: background 0.15s;
+  }
+
+  input[type="text"]:focus, input[type="number"]:focus {
+    background: rgba(255,255,255,0.9);
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+
+  input[type="number"] { text-align: center; }
+
+  .sex-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: white;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+
+  .sex-badge.M { background: var(--male-tag); box-shadow: 0 2px 6px rgba(59,130,246,0.4); }
+  .sex-badge.F { background: var(--female-tag); box-shadow: 0 2px 6px rgba(236,72,153,0.4); }
+  .sex-badge.none { background: #cbd5e1; color: #64748b; font-size: 0.6rem; }
+  .sex-badge:hover { transform: scale(1.12); }
+
+  .sex-cell { text-align: center; }
+
+  .del-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #94a3b8;
+    font-size: 0.9rem;
+    padding: 2px 6px;
+    border-radius: 5px;
+    transition: all 0.15s;
+    font-weight: 700;
+  }
+  .del-btn:hover { background: #fee2e2; color: #ef4444; }
+
+  /* TOTALS SECTION */
+  .totals-section {
+    background: white;
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    margin-top: 20px;
+    overflow: hidden;
+  }
+
+  .totals-header {
+    background: #1e293b;
+    color: white;
+    padding: 13px 20px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .totals-grid {
+    overflow-x: auto;
+  }
+
+  .totals-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.76rem;
+    min-width: 1000px;
+  }
+
+  .totals-table th {
+    background: #f8fafc;
+    padding: 9px 10px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.7rem;
+    color: #64748b;
+    border: 1px solid var(--border);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+
+  .totals-table td {
+    padding: 10px 8px;
+    text-align: center;
+    border: 1px solid var(--border);
+    font-weight: 600;
+    font-size: 0.82rem;
+  }
+
+  .tot-label {
+    text-align: left !important;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    min-width: 100px;
+    white-space: nowrap;
+    padding-left: 14px !important;
+  }
+
+  .tot-male {
+    background: var(--male-bg);
+    color: var(--male-header);
+  }
+
+  .tot-female {
+    background: var(--female-bg);
+    color: var(--female-header);
+  }
+
+  .tot-total {
+    background: var(--total-bg);
+    color: #92400e;
+    border-color: var(--total-border) !important;
+  }
+
+  /* SUMMARY CARDS */
+  .summary-cards {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 18px 20px;
+    background: #f8fafc;
+    border-top: 1px solid var(--border);
+    justify-content: center;
+  }
+
+  .card {
+    background: white;
+    border-radius: 14px;
+    padding: 14px 22px;
+    border: 1.5px solid var(--border);
+    text-align: center;
+    min-width: 130px;
+    flex: 1;
+    max-width: 180px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    transition: transform 0.2s;
+  }
+
+  .card:hover { transform: translateY(-3px); }
+
+  .card-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 4px;
+  }
+
+  .card-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .card-sub {
+    font-size: 0.66rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .card.total-card { border-color: var(--total-border); }
+  .card.total-card .card-label { color: #92400e; }
+  .card.total-card .card-value { color: #78350f; }
+
+  .card.male-card { border-color: var(--male-border); }
+  .card.male-card .card-label { color: var(--male-header); }
+  .card.male-card .card-value { color: var(--male-tag); }
+
+  .card.female-card { border-color: var(--female-border); }
+  .card.female-card .card-label { color: var(--female-header); }
+  .card.female-card .card-value { color: var(--female-tag); }
+
+  .card.range-card { border-color: #c4b5fd; }
+  .card.range-card .card-label { color: #5b21b6; }
+  .card.range-card .card-value { font-size: 1.1rem; color: var(--accent); font-family: 'DM Sans', sans-serif; font-weight: 700; }
+
+  .empty-msg {
+    text-align: center;
+    padding: 40px;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  /* PROGRESS BARS */
+  .progress-wrap {
+    padding: 16px 20px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .progress-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #64748b;
+    margin-bottom: 12px;
+  }
+
+  .prog-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 7px;
+  }
+
+  .prog-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #475569;
+    width: 70px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .prog-bar-bg {
+    flex: 1;
+    background: #f1f5f9;
+    border-radius: 99px;
+    height: 8px;
+    overflow: hidden;
+  }
+
+  .prog-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.5s ease;
+  }
+
+  .prog-count {
+    font-size: 0.7rem;
+    font-weight: 700;
+    width: 24px;
+    text-align: left;
+    color: #334155;
+  }
+
+  @media (max-width: 600px) {
+    .app-wrapper { padding: 16px 10px 40px; }
+  }
+</style>
+</head>
+<body>
+<div class="app-wrapper">
+
+  <header>
+    <h1>Registro Demografico Interactivo</h1>
+    <p>Rangos de edad | 19 anos en adelante | Intervalos de 5 anos</p>
+  </header>
+
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-dot male"></div>
+      <span>Masculino (M) - Celeste</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot female"></div>
+      <span>Femenino (F) - Rosado</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-add-m" onclick="addRow('M')">+ Agregar Hombre</button>
+    <button class="btn btn-add-f" onclick="addRow('F')">+ Agregar Mujer</button>
+    <button class="btn btn-clear" onclick="clearAll()">Limpiar todo</button>
+  </div>
+
+  <div class="sheet-container">
+    <div class="sheet-bar">
+      <div class="sheet-dot dot-r"></div>
+      <div class="sheet-dot dot-y"></div>
+      <div class="sheet-dot dot-g"></div>
+      <span class="sheet-title">Registro_Demografico.xlsx</span>
+    </div>
+    <div class="table-scroll">
+      <table id="mainTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th class="col-name">Nombre</th>
+            <th class="col-last">Apellido</th>
+            <th class="col-sex">Sexo</th>
+            <th class="male-col">19 - 23</th>
+            <th class="male-col">24 - 28</th>
+            <th class="male-col">29 - 33</th>
+            <th class="male-col">34 - 38</th>
+            <th class="male-col">39 - 43</th>
+            <th class="male-col">44 - 48</th>
+            <th class="male-col">49 - 53</th>
+            <th class="male-col">54 - 58</th>
+            <th class="male-col">59 - 63</th>
+            <th class="male-col">64 - 68</th>
+            <th class="male-col">69 - 70</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr>
+            <td colspan="16" class="empty-msg">
+              Haz clic en "Agregar Hombre" o "Agregar Mujer" para comenzar
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TOTALS -->
+  <div class="totals-section">
+    <div class="totals-header">
+      Totalizador por Rango de Edad y Sexo
+    </div>
+    <div class="totals-grid">
+      <table class="totals-table" id="totalsTable">
+        <thead>
+          <tr>
+            <th style="text-align:left; padding-left:14px;">Categoria</th>
+            <th>19-23</th>
+            <th>24-28</th>
+            <th>29-33</th>
+            <th>34-38</th>
+            <th>39-43</th>
+            <th>44-48</th>
+            <th>49-53</th>
+            <th>54-58</th>
+            <th>59-63</th>
+            <th>64-68</th>
+            <th>69-70</th>
+            <th>SUBTOTAL</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr id="totRowM">
+            <td class="tot-label tot-male">Hombres (M)</td>
+            <td id="tm0" class="tot-male">0</td>
+            <td id="tm1" class="tot-male">0</td>
+            <td id="tm2" class="tot-male">0</td>
+            <td id="tm3" class="tot-male">0</td>
+            <td id="tm4" class="tot-male">0</td>
+            <td id="tm5" class="tot-male">0</td>
+            <td id="tm6" class="tot-male">0</td>
+            <td id="tm7" class="tot-male">0</td>
+            <td id="tm8" class="tot-male">0</td>
+            <td id="tm9" class="tot-male">0</td>
+            <td id="tm10" class="tot-male">0</td>
+            <td id="tmSub" class="tot-male" style="font-size:1rem;">0</td>
+          </tr>
+          <tr id="totRowF">
+            <td class="tot-label tot-female">Mujeres (F)</td>
+            <td id="tf0" class="tot-female">0</td>
+            <td id="tf1" class="tot-female">0</td>
+            <td id="tf2" class="tot-female">0</td>
+            <td id="tf3" class="tot-female">0</td>
+            <td id="tf4" class="tot-female">0</td>
+            <td id="tf5" class="tot-female">0</td>
+            <td id="tf6" class="tot-female">0</td>
+            <td id="tf7" class="tot-female">0</td>
+            <td id="tf8" class="tot-female">0</td>
+            <td id="tf9" class="tot-female">0</td>
+            <td id="tf10" class="tot-female">0</td>
+            <td id="tfSub" class="tot-female" style="font-size:1rem;">0</td>
+          </tr>
+          <tr id="totRowTotal">
+            <td class="tot-label tot-total">TOTAL GENERAL</td>
+            <td id="tt0" class="tot-total">0</td>
+            <td id="tt1" class="tot-total">0</td>
+            <td id="tt2" class="tot-total">0</td>
+            <td id="tt3" class="tot-total">0</td>
+            <td id="tt4" class="tot-total">0</td>
+            <td id="tt5" class="tot-total">0</td>
+            <td id="tt6" class="tot-total">0</td>
+            <td id="tt7" class="tot-total">0</td>
+            <td id="tt8" class="tot-total">0</td>
+            <td id="tt9" class="tot-total">0</td>
+            <td id="tt10" class="tot-total">0</td>
+            <td id="ttSub" class="tot-total" style="font-size:1rem; font-weight:800;">0</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- SUMMARY CARDS -->
+    <div class="summary-cards">
+      <div class="card total-card">
+        <div class="card-label">Total Registros</div>
+        <div class="card-value" id="cardTotal">0</div>
+        <div class="card-sub">personas registradas</div>
+      </div>
+      <div class="card male-card">
+        <div class="card-label">Hombres</div>
+        <div class="card-value" id="cardM">0</div>
+        <div class="card-sub">sexo masculino</div>
+      </div>
+      <div class="card female-card">
+        <div class="card-label">Mujeres</div>
+        <div class="card-value" id="cardF">0</div>
+        <div class="card-sub">sexo femenino</div>
+      </div>
+      <div class="card range-card">
+        <div class="card-label">Rango Mas Frecuente</div>
+        <div class="card-value" id="cardTopRange">--</div>
+        <div class="card-sub">mayor concentracion</div>
+      </div>
+    </div>
+
+    <!-- PROGRESS BARS -->
+    <div class="progress-wrap" id="progressSection">
+      <div class="progress-title">Distribucion por Rango de Edad</div>
+      <div id="progressBars"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const RANGES = [
+    '19-23','24-28','29-33','34-38','39-43',
+    '44-48','49-53','54-58','59-63','64-68','69-70'
+  ];
+
+  let rows = [];
+  let rowCounter = 0;
+
+  function addRow(sex) {
+    rowCounter++;
+    const id = 'row_' + rowCounter;
+    rows.push({ id, sex, name: '', lastname: '', ages: new Array(11).fill('') });
+    renderTable();
+    updateTotals();
+    setTimeout(() => {
+      const inp = document.getElementById('name_' + id);
+      if (inp) inp.focus();
+    }, 50);
+  }
+
+  function deleteRow(id) {
+    rows = rows.filter(r => r.id !== id);
+    renderTable();
+    updateTotals();
+  }
+
+  function toggleSex(id) {
+    const r = rows.find(r => r.id === id);
+    if (!r) return;
+    r.sex = r.sex === 'M' ? 'F' : 'M';
+    renderTable();
+    updateTotals();
+  }
+
+  function clearAll() {
+    if (rows.length === 0) return;
+    if (confirm('Limpiar todos los registros?')) {
+      rows = [];
+      rowCounter = 0;
+      renderTable();
+      updateTotals();
+    }
+  }
+
+  function updateField(id, field, val) {
+    const r = rows.find(r => r.id === id);
+    if (!r) return;
+    r[field] = val;
+    updateTotals();
+  }
+
+  function updateAge(id, idx, val) {
+    const r = rows.find(r => r.id === id);
+    if (!r) return;
+    r.ages[idx] = val;
+    updateTotals();
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById('tableBody');
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="16" class="empty-msg">Haz clic en "Agregar Hombre" o "Agregar Mujer" para comenzar</td></tr>';
+      return;
+    }
+
+    let html = '';
+    rows.forEach((r, i) => {
+      const cls = r.sex === 'M' ? 'row-male' : (r.sex === 'F' ? 'row-female' : 'row-neutral');
+      const badgeCls = r.sex === 'M' ? 'M' : (r.sex === 'F' ? 'F' : 'none');
+      const badgeTxt = r.sex || '?';
+
+      let ageCells = '';
+      RANGES.forEach((rng, idx) => {
+        ageCells += `<td><input type="number" min="0" max="999"
+          value="${r.ages[idx]}"
+          onchange="updateAge('${r.id}',${idx},this.value)"
+          oninput="updateAge('${r.id}',${idx},this.value)"
+          title="${rng}"></td>`;
+      });
+
+      html += `<tr class="${cls}" id="tr_${r.id}">
+        <td>${i + 1}</td>
+        <td><input type="text" id="name_${r.id}" placeholder="Nombre" value="${r.name}"
+          oninput="updateField('${r.id}','name',this.value)"></td>
+        <td><input type="text" placeholder="Apellido" value="${r.lastname}"
+          oninput="updateField('${r.id}','lastname',this.value)"></td>
+        <td class="sex-cell">
+          <span class="sex-badge ${badgeCls}" onclick="toggleSex('${r.id}')" title="Clic para cambiar sexo">${badgeTxt}</span>
+        </td>
+        ${ageCells}
+        <td><button class="del-btn" onclick="deleteRow('${r.id}')" title="Eliminar fila">x</button></td>
+      </tr>`;
+    });
+
+    tbody.innerHTML = html;
+  }
+
+  function updateTotals() {
+    const mTotals = new Array(11).fill(0);
+    const fTotals = new Array(11).fill(0);
+    let mCount = 0, fCount = 0;
+
+    rows.forEach(r => {
+      if (r.sex === 'M') mCount++;
+      if (r.sex === 'F') fCount++;
+      r.ages.forEach((v, i) => {
+        const n = parseInt(v) || 0;
+        if (r.sex === 'M') mTotals[i] += n;
+        else if (r.sex === 'F') fTotals[i] += n;
+      });
+    });
+
+    let mSub = 0, fSub = 0;
+    const combinedTotals = [];
+
+    for (let i = 0; i < 11; i++) {
+      const combined = mTotals[i] + fTotals[i];
+      combinedTotals.push(combined);
+      document.getElementById('tm' + i).textContent = mTotals[i] || '0';
+      document.getElementById('tf' + i).textContent = fTotals[i] || '0';
+      document.getElementById('tt' + i).textContent = combined || '0';
+      mSub += mTotals[i];
+      fSub += fTotals[i];
+    }
+
+    const grandTotal = mSub + fSub;
+    document.getElementById('tmSub').textContent = mSub;
+    document.getElementById('tfSub').textContent = fSub;
+    document.getElementById('ttSub').textContent = grandTotal;
+
+    document.getElementById('cardTotal').textContent = rows.length;
+    document.getElementById('cardM').textContent = mCount;
+    document.getElementById('cardF').textContent = fCount;
+
+    const maxIdx = combinedTotals.indexOf(Math.max(...combinedTotals));
+    const topRange = Math.max(...combinedTotals) > 0 ? RANGES[maxIdx] : '--';
+    document.getElementById('cardTopRange').textContent = topRange;
+
+    renderProgressBars(combinedTotals, grandTotal);
+  }
+
+  function renderProgressBars(totals, grand) {
+    const container = document.getElementById('progressBars');
+    if (grand === 0) {
+      container.innerHTML = '<p style="font-size:0.75rem;color:#94a3b8;">Ingresa datos numericos en los rangos para ver la distribucion.</p>';
+      return;
+    }
+
+    const colors = [
+      '#3b82f6','#8b5cf6','#06b6d4','#10b981',
+      '#f59e0b','#ef4444','#ec4899','#14b8a6',
+      '#6366f1','#f97316','#84cc16'
+    ];
+
+    let html = '';
+    RANGES.forEach((r, i) => {
+      const pct = grand > 0 ? Math.round((totals[i] / grand) * 100) : 0;
+      html += `
+        <div class="prog-row">
+          <div class="prog-label">${r}</div>
+          <div class="prog-bar-bg">
+            <div class="prog-bar-fill" style="width:${pct}%; background:${colors[i]};"></div>
+          </div>
+          <div class="prog-count">${totals[i]}</div>
+        </div>`;
+    });
+
+    container.innerHTML = html;
+  }
+
+  // Initialize
+  renderTable();
+  updateTotals();
+</script>
+</body>
+</html>
