@@ -669,25 +669,20 @@
 </div>
 
 <script>
-  const RANGES = [
-    '19-23','24-28','29-33','34-38','39-43',
-    '44-48','49-53','54-58','59-63','64-68','69-70'
-  ];
+  const API_URL = "https://script.google.com/macros/s/AKfycby6FMSqm7m2pIpQMlw4Ly6viguSMjvr_qI0rYZbDlrmLE5Qpgq1v8An7kkzmAVratAn/exec";
 
-  let rows = [];
-  let rowCounter = 0;
-
-  function addRow(sex) {
-    rowCounter++;
-    const id = 'row_' + rowCounter;
-    rows.push({ id, sex, name: '', lastname: '', ages: new Array(11).fill('') });
-    renderTable();
-    updateTotals();
-    setTimeout(() => {
-      const inp = document.getElementById('name_' + id);
-      if (inp) inp.focus();
-    }, 50);
-  }
+function sendToSheet(row) {
+  fetch(API_URL, {
+    method: "POST",
+    body: JSON.stringify(row),
+    headers: {
+      "Content-Type": "application/json"
+    }
+  })
+  .then(res => res.json())
+  .then(data => console.log("Saved:", data))
+  .catch(err => console.error("Error:", err));
+}
 
   function deleteRow(id) {
     rows = rows.filter(r => r.id !== id);
@@ -721,11 +716,17 @@
   }
 
   function updateAge(id, idx, val) {
-    const r = rows.find(r => r.id === id);
-    if (!r) return;
-    r.ages[idx] = val;
-    updateTotals();
+  const r = rows.find(r => r.id === id);
+  if (!r) return;
+
+  r.ages[idx] = val;
+  updateTotals();
+
+  // 🔥 SEND WHEN DATA IS FILLED
+  if (r.name && r.lastname && r.sex) {
+    sendToSheet(r);
   }
+}
 
   function renderTable() {
     const tbody = document.getElementById('tableBody');
